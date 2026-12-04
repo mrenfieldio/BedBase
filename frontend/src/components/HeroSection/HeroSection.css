@@ -1,0 +1,157 @@
+
+.hero-section {
+  padding: 55px 0 45px;
+  overflow: hidden;
+  background: #ffffff;
+}
+
+.hero-content {
+  padding-right: 25px;
+}
+
+.hero-badge {
+  display: inline-block;
+  padding: 9px 17px;
+  background: #E8F1FF;
+  color: #0755D9;
+  border-radius: 30px;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 22px;
+}
+
+.hero-content h1 {
+  color: #17243A;
+  font-size: clamp(36px, 4vw, 54px);
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -1.8px;
+  margin-bottom: 17px;
+}
+
+.hero-description {
+  color: #526174;
+  font-size: 16px;
+  line-height: 1.8;
+  margin-bottom: 25px;
+  max-width: 540px;
+}
+
+.hero-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 30px;
+}
+
+.hero-primary-btn,
+.hero-secondary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 14px 23px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  transition: 0.3s;
+}
+
+.hero-primary-btn {
+  color: #ffffff;
+  background: #063B83;
+}
+
+.hero-primary-btn:hover {
+  background: #0755D9;
+  color: white;
+  transform: translateY(-2px);
+}
+
+.hero-secondary-btn {
+  border: 1px solid #063B83;
+  color: #063B83;
+  background: #ffffff;
+}
+
+.hero-secondary-btn:hover {
+  background: #F0F6FF;
+  color: #0755D9;
+}
+
+.hero-benefits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 22px;
+}
+
+.hero-benefits div {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #25364D;
+}
+
+.hero-benefits svg {
+  color: #0755D9;
+  font-size: 20px;
+}
+
+.hero-image-container {
+  padding-left: 25px;
+}
+
+.hero-image-wrapper {
+  height: 400px;
+  overflow: hidden;
+  border-radius: 24px 10px 24px 10px;
+}
+
+.hero-image {
+  width: 100%;
+  height: 100%;
+  object-fit:contain;
+  display: block;
+}
+
+@media (max-width: 991px) {
+  .hero-section {
+    padding: 45px 0;
+  }
+
+  .hero-content {
+    margin-bottom: 35px;
+  }
+
+  .hero-image-container {
+    padding-left: 12px;
+  }
+
+  .hero-image-wrapper {
+    height: 350px;
+  }
+}
+
+@media (max-width: 576px) {
+  .hero-content h1 {
+    font-size: 37px;
+  }
+
+  .hero-benefits {
+    gap: 15px;
+  }
+
+  .hero-benefits div {
+    font-size: 11px;
+  }
+
+  .hero-image-wrapper {
+    height: 250px;
+  }
+
+  .hero-buttons a {
+    width: 100%;
+  }
+}

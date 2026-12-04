@@ -1,0 +1,162 @@
+
+.custom-navbar {
+  background: #ffffff;
+  border-bottom: 1px solid var(--border);
+  padding: 14px 0;
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+}
+
+.brand-logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #1f2a5c; /* the mark uses currentColor */
+}
+.brand-text {
+  font-family: "Sora", sans-serif;
+  font-size: 1.6rem;
+  font-weight: 400;
+  letter-spacing: -0.06em;
+  color: #0b7a6f;
+}
+.brand-text b {
+  font-weight: 800;
+  color: #1f2a5c;
+}
+
+/* .brand-logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--navy);
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.25;
+} */
+
+/* .brand-logo:hover {
+  color: var(--primary);
+} */
+
+.brand-icon {
+  color: var(--primary);
+  font-size: 34px;
+}
+
+.navbar-nav {
+  gap: 20px;
+}
+
+.navbar-nav .nav-link {
+  color: var(--navy);
+  font-size: 14px;
+  font-weight: 600;
+  padding: 9px 14px !important;
+  border-radius: 8px;
+  transition: 0.2s;
+}
+
+.navbar-nav .nav-link:hover,
+.navbar-nav .nav-link.active {
+  color: var(--primary);
+  background: var(--soft-blue);
+}
+
+.navbar-buttons {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.btn-login,
+.btn-register {
+  padding: 10px 25px;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 600;
+  transition: 0.2s;
+}
+
+.btn-login {
+  border: 1px solid var(--primary-dark);
+  color: var(--primary-dark);
+  background: white;
+}
+
+.btn-register {
+  background: var(--primary-dark);
+  color: white;
+}
+
+.btn-login:hover {
+  background: var(--soft-blue);
+}
+
+.btn-register:hover {
+  background: var(--primary);
+  color: white;
+}
+
+@media (max-width: 991px) {
+  .navbar-nav {
+    gap: 5px;
+    padding: 15px 0;
+  }
+
+  .navbar-buttons {
+    padding-bottom: 12px;
+  }
+}
+
+@media (max-width: 480px) {
+  .navbar-buttons {
+    flex-wrap: wrap;
+  }
+}
+.navbar-auth-buttons {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.auth-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 100px;
+  height: 44px;
+  padding: 0 20px;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: all 0.2s ease;
+}
+
+/* Active page button */
+.auth-nav-btn.active {
+  background: #0b397d;
+  color: #ffffff;
+  border: 1px solid #0b397d;
+}
+
+/* Inactive page button */
+.auth-nav-btn.inactive {
+  background: #ffffff;
+  color: #0b397d;
+  border: 1px solid #0b397d;
+}
+
+/* Hover effect */
+.auth-nav-btn.inactive:hover {
+  background: #eff5ff;
+  color: #0b397d;
+}
+
+.auth-nav-btn.active:hover {
+  background: #0b397d;
+  border-color: #0b397d;
+  color: #ffffff;
+}

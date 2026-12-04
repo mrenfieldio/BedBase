@@ -1,0 +1,105 @@
+
+.audience-section {
+  padding: 20px 0 45px;
+  background: #ffffff;
+}
+
+.audience-card {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 25px;
+  min-height: 140px;
+  border-radius: 17px;
+  transition: 0.3s ease;
+}
+
+.owner-card {
+  background: #EEF5FF;
+}
+
+.resident-card {
+  background: #F8F6F2;
+}
+
+.audience-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 10px 25px rgba(20, 40, 70, 0.08);
+}
+
+.audience-icon {
+  width: 65px;
+  height: 65px;
+  min-width: 65px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #ffffff;
+  color: #0755D9;
+  border-radius: 15px;
+  font-size: 27px;
+}
+
+.audience-content {
+  flex: 1;
+}
+
+.audience-content h3 {
+  font-size: 20px;
+  font-weight: 700;
+  color: #17243A;
+  margin-bottom: 8px;
+}
+
+.audience-content p {
+  font-size: 14px;
+  color: #536174;
+  line-height: 1.6;
+  margin: 0;
+}
+
+.audience-arrow {
+  width: 43px;
+  height: 43px;
+  min-width: 43px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.8);
+  color: #063B83;
+  transition: 0.3s;
+}
+
+.audience-arrow:hover {
+  background: #0755D9;
+  color: white;
+}
+
+@media (max-width: 576px) {
+  .audience-card {
+    padding: 18px;
+    gap: 13px;
+  }
+
+  .audience-icon {
+    width: 50px;
+    height: 50px;
+    min-width: 50px;
+    font-size: 21px;
+  }
+
+  .audience-content h3 {
+    font-size: 17px;
+  }
+
+  .audience-content p {
+    font-size: 12px;
+  }
+
+  .audience-arrow {
+    width: 35px;
+    height: 35px;
+    min-width: 35px;
+  }
+}

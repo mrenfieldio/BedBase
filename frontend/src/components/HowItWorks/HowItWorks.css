@@ -1,0 +1,94 @@
+
+.how-section {
+  padding: 65px 0 75px;
+  background: #F8FAFD;
+}
+
+.how-heading {
+  text-align: center;
+  margin-bottom: 50px;
+}
+
+.how-heading span {
+  color: #0755D9;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.how-heading h2 {
+  color: #17243A;
+  font-size: 32px;
+  font-weight: 800;
+  margin: 10px 0;
+}
+
+.how-heading p {
+  color: #64748B;
+  font-size: 15px;
+}
+
+.how-step {
+  position: relative;
+  text-align: center;
+  padding: 10px 25px;
+}
+
+.how-icon {
+  width: 65px;
+  height: 65px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 17px;
+  border-radius: 50%;
+  background: #E5F0FF;
+  color: #0755D9;
+  font-size: 25px;
+}
+
+.how-step-number {
+  color: #0755D9;
+  font-size: 12px;
+  font-weight: 700;
+  margin-bottom: 5px;
+}
+
+.how-step h3 {
+  color: #17243A;
+  font-size: 19px;
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+
+.how-step p {
+  color: #64748B;
+  font-size: 14px;
+  line-height: 1.7;
+  max-width: 260px;
+  margin: auto;
+}
+
+.step-arrow {
+  position: absolute;
+  right: -10px;
+  top: 30px;
+  color: #063B83;
+  font-size: 20px;
+}
+
+@media (max-width: 991px) {
+  .how-step {
+    margin-bottom: 35px;
+  }
+
+  .step-arrow {
+    display: none;
+  }
+}
+
+@media (max-width: 576px) {
+  .how-heading h2 {
+    font-size: 25px;
+  }
+}

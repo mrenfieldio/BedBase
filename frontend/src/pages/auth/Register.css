@@ -1,0 +1,466 @@
+
+.register-heading {
+  margin-bottom: 20px;
+}
+
+.register-heading h2 {
+  color: #14243d;
+  font-size: 25px;
+  font-weight: 750;
+  margin-bottom: 3px;
+}
+
+.register-heading p {
+  color: #64748b;
+  font-size: 13px;
+  margin-bottom: 0;
+}
+
+/* FORM */
+
+.register-form {
+  width: 100%;
+}
+
+/* ROLE SELECTION */
+
+.register-role-section {
+  margin-bottom: 18px;
+}
+
+.register-section-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 650;
+  color: #263449;
+  margin-bottom: 9px;
+}
+
+.register-role-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.register-role-card {
+  min-width: 0;
+  min-height: 68px;
+  padding: 9px 10px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  text-align: left;
+  background: #ffffff;
+  border: 1px solid #dce4ef;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.register-role-card:hover {
+  border-color: #1763e9;
+}
+
+.register-role-card.selected {
+  border: 1.5px solid #1763e9;
+  background: #f2f6ff;
+}
+
+.role-card-icon {
+  color: #1763e9;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.role-card-content {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+}
+
+.role-card-content strong {
+  color: #172b49;
+  font-size: 12px;
+}
+
+.role-card-content small {
+  color: #64748b;
+  font-size: 10px;
+  line-height: 1.35;
+}
+
+.role-radio {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  border: 1px solid #cbd5e1;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.selected .role-radio {
+  background: #1763e9;
+  border-color: #1763e9;
+}
+
+/* INPUT GRID */
+
+.register-fields-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 13px 12px;
+}
+
+.register-field {
+  min-width: 0;
+}
+
+.register-field label {
+  display: block;
+  color: #263449;
+  font-size: 11px;
+  font-weight: 650;
+  margin-bottom: 5px;
+}
+
+.register-input-wrapper {
+  height: 39px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 10px;
+  border: 1px solid #dce4ef;
+  border-radius: 7px;
+  background: #ffffff;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.register-input-wrapper:focus-within {
+  border-color: #1763e9;
+  box-shadow: 0 0 0 2px rgba(23, 99, 233, 0.09);
+}
+
+.register-input-wrapper > svg {
+  color: #52657e;
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+.register-input-wrapper input {
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  outline: none;
+  border: none;
+  background: transparent;
+  color: #263449;
+  font-size: 11px;
+}
+
+.register-input-wrapper input::placeholder {
+  color: #94a3b8;
+  font-size: 10px;
+}
+
+/* PASSWORD TOGGLE */
+
+.register-password-toggle {
+  border: none;
+  background: transparent;
+  color: #64748b;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px;
+  cursor: pointer;
+  flex-shrink: 0;
+  font-size: 12px;
+}
+
+/* INVITATION */
+
+.register-invitation-field {
+  grid-column: 1 / -1;
+}
+
+/* TERMS */
+
+.register-terms {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 16px 0;
+}
+
+.register-terms input {
+  margin-top: 3px;
+  accent-color: #1763e9;
+  flex-shrink: 0;
+}
+
+.register-terms label {
+  color: #64748b;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.register-terms a {
+  color: #1763e9;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* SUBMIT */
+
+.register-submit-btn {
+  width: 100%;
+  height: 41px;
+  border: none;
+  border-radius: 7px;
+  background: #0b397d;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.register-submit-btn:hover {
+  background: #1763e9;
+}
+
+/* DIVIDER */
+
+.register-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 13px 0;
+  color: #8491a5;
+  font-size: 10px;
+}
+
+.register-divider::before,
+.register-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: #e1e7ef;
+}
+
+/* GOOGLE BUTTON */
+
+.register-google-btn {
+  width: 100%;
+  height: 39px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 1px solid #d5deeb;
+  border-radius: 7px;
+  background: #ffffff;
+  color: #263449;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.register-google-btn:hover {
+  background: #f7f9fc;
+}
+
+.register-google-btn svg {
+  color: #4285f4;
+  font-size: 14px;
+}
+
+/* LOGIN LINK */
+
+.register-login-link {
+  margin: 13px 0 0;
+  text-align: center;
+  color: #64748b;
+  font-size: 11px;
+}
+
+.register-login-link a {
+  color: #1763e9;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.register-login-link a:hover {
+  text-decoration: underline;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 480px) {
+  .register-fields-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .register-invitation-field {
+    grid-column: auto;
+  }
+
+  .register-role-card {
+    padding: 8px;
+  }
+
+  .register-heading h2 {
+    font-size: 23px;
+  }
+}
+
+/* Email input and Send OTP button */
+.register-email-row {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  width: 100%;
+}
+
+.register-email-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.register-email-input input {
+  width: 100%;
+  min-width: 0;
+}
+
+.register-email-row .register-otp-btn {
+  flex-shrink: 0;
+  /* min-width: 20px; */
+  height: 32px;
+  padding: 0 14px;
+  margin-top: 6px;
+  border-radius: 8px;
+  white-space: nowrap;
+}
+
+/* Mobile responsiveness */
+@media (max-width: 480px) {
+  .register-email-row {
+    flex-wrap: wrap;
+  }
+
+  .register-email-input {
+    flex-basis: 100%;
+  }
+
+  .register-email-row .register-otp-btn {
+    width: 100%;
+  }
+}
+
+
+/* OTP button inside email input */
+.register-otp-btn {
+  border: none;
+  background: #172554;
+  color: #fff;
+  padding: 9px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.register-otp-btn:hover:not(:disabled) {
+  background: #172554;
+}
+
+.register-otp-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Change email */
+.register-change-email {
+  border: none;
+  background: transparent;
+  color: #2563eb;
+  font-size: 12px;
+  margin-top: 6px;
+  padding: 0;
+  cursor: pointer;
+}
+
+/* OTP information */
+.register-otp-info {
+  display: block;
+  margin-top: 6px;
+  color: #64748b;
+  font-size: 12px;
+}
+
+/* Resend OTP */
+.register-resend-btn {
+  border: none;
+  background: transparent;
+  color: #2563eb;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 0;
+  cursor: pointer;
+}
+
+.register-resend-btn:disabled {
+  color: #94a3b8;
+  cursor: not-allowed;
+}
+
+/* Verified message */
+.register-verified-message {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #15803d;
+  font-size: 13px;
+  font-weight: 600;
+  margin-top: 7px;
+}
+
+/* Error and success messages */
+.register-error-message {
+  background: #fef2f2;
+  color: #b91c1c;
+  border: 1px solid #fecaca;
+  padding: 10px 12px;
+  border-radius: 6px;
+  font-size: 13px;
+  margin: 12px 0;
+}
+
+.register-success-message {
+  background: #f0fdf4;
+  color: #15803d;
+  border: 1px solid #bbf7d0;
+  padding: 10px 12px;
+  border-radius: 6px;
+  font-size: 13px;
+  margin: 12px 0;
+}
+
+/* Disabled registration button */
+.register-submit-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
