@@ -28,4 +28,5 @@ urlpatterns = [
     path("api/", include("pg_rooms.urls")),
     path("api/residents/", include("residents.urls")),
     path("api/stays/", include("stays.urls")),
+    path("api/payments/", include("payments.urls")),
 ]

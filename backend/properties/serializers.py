@@ -52,6 +52,13 @@ class PropertyBillingSettingsSerializer(serializers.ModelSerializer):
         allow_null=True
     )
 
+    default_notice_days = serializers.IntegerField(
+        min_value=1,
+        max_value=365,
+        required=False,
+        allow_null=True
+    )
+
     class Meta:
         model = PGProperty
 
@@ -59,4 +66,5 @@ class PropertyBillingSettingsSerializer(serializers.ModelSerializer):
             "property_id",
             "property_name",
             "rent_due_day",
+            "default_notice_days",
         ]

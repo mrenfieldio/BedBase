@@ -158,6 +158,7 @@ class StayNotice(models.Model):
         choices=Status.choices,
         default=Status.SUBMITTED
     )
+    rejection_reason = models.TextField(blank=True)
 
     # Early release approved by the PG owner
     approved_release_date = models.DateField(
@@ -176,6 +177,19 @@ class StayNotice(models.Model):
     )
 
     approved_at = models.DateTimeField(
+        null=True,
+        blank=True
+    )
+    
+    early_release_approved_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="approved_early_stay_releases"
+    )
+
+    early_release_approved_at = models.DateTimeField(
         null=True,
         blank=True
     )

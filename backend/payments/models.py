@@ -105,11 +105,27 @@ class RentInvoice(models.Model):
 
     @property
     def paid_amount(self):
-        result = self.allocations.filter(
+        # Total amount allocated from successful payments
+        total_paid = self.allocations.filter(
             payment__status=Payment.Status.SUCCESS
-        ).aggregate(total=Sum("amount_allocated"))
+        ).aggregate(
+            total=Sum("amount_allocated")
+        )["total"] or Decimal("0.00")
 
-        return result["total"] or Decimal("0.00")
+        # Total amount refunded from successful refunds
+        total_refunded = PaymentRefundAllocation.objects.filter(
+            payment_allocation__invoice=self,
+            payment_allocation__payment__status=Payment.Status.SUCCESS,
+            refund__status=PaymentRefund.Status.SUCCESS,
+        ).aggregate(
+            total=Sum("amount")
+        )["total"] or Decimal("0.00")
+
+        # Net amount collected after successful refunds
+        return max(
+            Decimal("0.00"),
+            total_paid - total_refunded
+        )
 
     @property
     def outstanding_amount(self):
@@ -316,6 +332,13 @@ class Payment(models.Model):
         null=True,
         blank=True,
         related_name="payment"
+    )
+    
+    idempotency_key = models.UUIDField(
+        unique=True,
+        null=True,
+        blank=True,
+        editable=False,
     )
 
     amount = models.DecimalField(
@@ -588,6 +611,15 @@ class PaymentRefund(models.Model):
         choices=Status.choices,
         default=Status.REQUESTED
     )
+    gateway_failure_reason = models.TextField(
+        blank=True,
+        default="",
+    )
+    
+    cancellation_reason = models.TextField(
+        blank=True,
+        default="",
+    )
 
     reason = models.TextField()
 
@@ -621,6 +653,50 @@ class PaymentRefund(models.Model):
 
     def __str__(self):
         return f"Refund {self.id} - {self.amount} - {self.status}"
+    
+
+class PaymentRefundAllocation(models.Model):
+    """
+    Connects a successful refund to the original invoice allocation.
+    """
+
+    refund = models.ForeignKey(
+        PaymentRefund,
+        on_delete=models.PROTECT,
+        related_name="invoice_allocations"
+    )
+
+    payment_allocation = models.ForeignKey(
+        PaymentAllocation,
+        on_delete=models.PROTECT,
+        related_name="refund_allocations"
+    )
+
+    amount = models.DecimalField(
+        max_digits=10,
+        decimal_places=2
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["refund", "payment_allocation"],
+                name="unique_refund_payment_allocation"
+            ),
+            models.CheckConstraint(
+                condition=Q(amount__gt=0),
+                name="refund_allocation_amount_positive"
+            ),
+        ]
+
+    def __str__(self):
+        return (
+            f"Refund {self.refund_id} - "
+            f"Allocation {self.payment_allocation_id} - "
+            f"{self.amount}"
+        )
 
 
 class FinancialAuditLog(models.Model):
@@ -633,9 +709,16 @@ class FinancialAuditLog(models.Model):
         PAYMENT_FAILED = "PAYMENT_FAILED", "Payment Failed"
         PAYMENT_ALLOCATED = "PAYMENT_ALLOCATED", "Payment Allocated"
         REFUND_REQUESTED = "REFUND_REQUESTED", "Refund Requested"
+        REFUND_FAILED = "REFUND_FAILED", "Refund Failed"
+        REFUND_CANCELLED = "REFUND_CANCELLED", "Refund Cancelled"
         REFUND_COMPLETED = "REFUND_COMPLETED", "Refund Completed"
         DEPOSIT_ADJUSTED = "DEPOSIT_ADJUSTED", "Deposit Adjusted"
         RECONCILIATION = "RECONCILIATION", "Reconciliation"
+        STAY_NOTICE_SUBMITTED = ("STAY_NOTICE_SUBMITTED","Stay Notice Submitted")
+        STAY_NOTICE_APPROVED = ( "STAY_NOTICE_APPROVED","Stay Notice Approved")
+        STAY_NOTICE_REJECTED = ("STAY_NOTICE_REJECTED","Stay Notice Rejected")
+        EARLY_RELEASE_APPROVED = ("EARLY_RELEASE_APPROVED","Early Release Approved")
+        NOTICE_RENT_WAIVED = ( "NOTICE_RENT_WAIVED", "Notice Rent Waived")
 
     actor = models.ForeignKey(
         settings.AUTH_USER_MODEL,

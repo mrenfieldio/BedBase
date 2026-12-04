@@ -1,6 +1,6 @@
 
 from rest_framework import serializers
-from .models import Stay
+from .models import Stay, StayNotice
 from .services import allocate_bed
 from residents.models import ResidentProfile
 from properties.models import PGProperty
@@ -133,3 +133,96 @@ class StaySerializer(serializers.ModelSerializer):
         ]
 
         read_only_fields = fields
+        
+class StayNoticeSubmissionSerializer(serializers.Serializer):
+
+    desired_move_out_date = serializers.DateField(
+        required=False,
+        allow_null=True
+    )
+
+
+class StayNoticeRejectionSerializer(serializers.Serializer):
+
+    rejection_reason = serializers.CharField(
+        required=True,
+        allow_blank=False,
+        trim_whitespace=True
+    )
+
+    def validate_rejection_reason(self, value):
+        if not value.strip():
+            raise serializers.ValidationError(
+                "A rejection reason is required."
+            )
+
+        return value.strip()
+
+
+class StayNoticeSerializer(serializers.ModelSerializer):
+
+    resident_name = serializers.CharField(
+        source="stay.resident.user.full_name",
+        read_only=True
+    )
+
+    property_name = serializers.CharField(
+        source="stay.property.name",
+        read_only=True
+    )
+
+    class Meta:
+        model = StayNotice
+
+        fields = [
+            "id",
+            "stay",
+            "resident_name",
+            "property_name",
+            "notice_date",
+            "desired_move_out_date",
+            "required_notice_days",
+            "notice_end_date",
+            "status",
+            "rejection_reason",
+            "approved_release_date",
+            "early_release_reason",
+            "approved_by",
+            "approved_at",
+            "rent_waived",
+            "waived_amount",
+            "waiver_reason",
+            "waived_by",
+            "waived_at",
+            "early_release_approved_by",
+            "early_release_approved_at",
+            "created_at",
+            "updated_at",
+        ]
+
+        read_only_fields = fields
+
+class EarlyReleaseSerializer(serializers.Serializer):
+
+    approved_release_date = serializers.DateField()
+
+    reason = serializers.CharField(
+        required=True,
+        allow_blank=False,
+        trim_whitespace=True
+    )
+
+
+class NoticeRentWaiverSerializer(serializers.Serializer):
+
+    waived_amount = serializers.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        min_value=Decimal("0.01")
+    )
+
+    reason = serializers.CharField(
+        required=True,
+        allow_blank=False,
+        trim_whitespace=True
+    )

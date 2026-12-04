@@ -1,17 +1,14 @@
-
-from rest_framework import generics
+from rest_framework import generics, status, serializers
 from rest_framework.permissions import IsAuthenticated
-from rest_framework.exceptions import PermissionDenied
-from accounts.permissions import IsPGOwner, IsResident
-from .models import Stay
-from .serializers import StayCreateSerializer, StaySerializer
 from rest_framework.response import Response
-from rest_framework import status
 from rest_framework.views import APIView
 from rest_framework.exceptions import ValidationError
-from .services import check_in_stay, check_out_stay
-from rest_framework import serializers  
-from .services import put_stay_on_notice
+from accounts.permissions import IsPGOwner, IsResident
+from .models import Stay, StayNotice
+from .serializers import (StayCreateSerializer,StaySerializer,StayNoticeSubmissionSerializer,StayNoticeRejectionSerializer, StayNoticeSerializer,EarlyReleaseSerializer,
+NoticeRentWaiverSerializer,)
+from .services import (check_in_stay,check_out_stay,submit_stay_notice,approve_stay_notice,reject_stay_notice,approve_early_release,
+waive_notice_rent,)
 
 
 class StayListCreateView(generics.ListCreateAPIView):
@@ -126,35 +123,35 @@ class StayCheckOutView(APIView):
         )
         
 
-class StayNoticePeriodView(APIView):
+class ResidentStayNoticeSubmitView(APIView):
 
     permission_classes = [
         IsAuthenticated,
-        IsPGOwner
+        IsResident
     ]
 
     def post(self, request, pk):
 
-        date_serializer = serializers.DateField()
-
-        expected_move_out_date = date_serializer.run_validation(
-            request.data.get("expected_move_out_date")
+        input_serializer = StayNoticeSubmissionSerializer(
+            data=request.data
         )
+        input_serializer.is_valid(raise_exception=True)
 
-        stay = put_stay_on_notice(
+        notice = submit_stay_notice(
             stay_id=pk,
-            owner=request.user,
-            expected_move_out_date=expected_move_out_date
+            resident_user=request.user,
+            desired_move_out_date=input_serializer.validated_data.get(
+                "desired_move_out_date"
+            )
         )
 
         return Response(
             {
-                "message": "Resident notice period started successfully.",
-                "stay": StaySerializer(stay).data
+                "message": "Notice submitted successfully.",
+                "notice": StayNoticeSerializer(notice).data
             },
-            status=status.HTTP_200_OK
+            status=status.HTTP_201_CREATED
         )
-
 
 class ResidentStayHistoryView(generics.ListAPIView):
 
@@ -175,3 +172,145 @@ class ResidentStayHistoryView(generics.ListAPIView):
             "bed__room"
         ).order_by("-move_in_date")
 
+
+class OwnerStayNoticeListView(generics.ListAPIView):
+
+    serializer_class = StayNoticeSerializer
+
+    permission_classes = [
+        IsAuthenticated,
+        IsPGOwner
+    ]
+
+    def get_queryset(self):
+
+        queryset = StayNotice.objects.filter(
+            stay__property__owner=self.request.user
+        ).select_related(
+            "stay",
+            "stay__resident__user",
+            "stay__property",
+            "approved_by",
+            "waived_by"
+        ).order_by("-created_at")
+
+        notice_status = self.request.query_params.get("status")
+
+        if notice_status:
+            queryset = queryset.filter(status=notice_status)
+
+        return queryset
+    
+class OwnerStayNoticeApproveView(APIView):
+
+    permission_classes = [
+        IsAuthenticated,
+        IsPGOwner
+    ]
+
+    def post(self, request, pk):
+
+        notice = approve_stay_notice(
+            notice_id=pk,
+            owner=request.user
+        )
+
+        return Response(
+            {
+                "message": "Notice approved successfully.",
+                "notice": StayNoticeSerializer(notice).data
+            },
+            status=status.HTTP_200_OK
+        )
+        
+class OwnerStayNoticeRejectView(APIView):
+
+    permission_classes = [
+        IsAuthenticated,
+        IsPGOwner
+    ]
+
+    def post(self, request, pk):
+
+        input_serializer = StayNoticeRejectionSerializer(
+            data=request.data
+        )
+        input_serializer.is_valid(raise_exception=True)
+
+        notice = reject_stay_notice(
+            notice_id=pk,
+            owner=request.user,
+            rejection_reason=input_serializer.validated_data[
+                "rejection_reason"
+            ]
+        )
+
+        return Response(
+            {
+                "message": "Notice rejected successfully.",
+                "notice": StayNoticeSerializer(notice).data
+            },
+            status=status.HTTP_200_OK
+        )
+        
+class OwnerEarlyReleaseView(APIView):
+
+    permission_classes = [
+        IsAuthenticated,
+        IsPGOwner
+    ]
+
+    def post(self, request, pk):
+
+        input_serializer = EarlyReleaseSerializer(
+            data=request.data
+        )
+        input_serializer.is_valid(raise_exception=True)
+
+        notice = approve_early_release(
+            notice_id=pk,
+            owner=request.user,
+            approved_release_date=input_serializer.validated_data[
+                "approved_release_date"
+            ],
+            reason=input_serializer.validated_data["reason"]
+        )
+
+        return Response(
+            {
+                "message": "Early release approved successfully.",
+                "notice": StayNoticeSerializer(notice).data
+            },
+            status=status.HTTP_200_OK
+        )
+        
+class OwnerNoticeRentWaiverView(APIView):
+
+    permission_classes = [
+        IsAuthenticated,
+        IsPGOwner
+    ]
+
+    def post(self, request, pk):
+
+        input_serializer = NoticeRentWaiverSerializer(
+            data=request.data
+        )
+        input_serializer.is_valid(raise_exception=True)
+
+        notice = waive_notice_rent(
+            notice_id=pk,
+            owner=request.user,
+            waived_amount=input_serializer.validated_data[
+                "waived_amount"
+            ],
+            reason=input_serializer.validated_data["reason"]
+        )
+
+        return Response(
+            {
+                "message": "Notice rent waived successfully.",
+                "notice": StayNoticeSerializer(notice).data
+            },
+            status=status.HTTP_200_OK
+        )
