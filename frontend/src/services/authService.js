@@ -33,25 +33,29 @@ export const getCurrentUser = async () => {
     return response.data.user;
 };
 
-export const logoutUser = async () => {
-    const accessToken = sessionStorage.getItem("access_token");
-    const refreshToken = sessionStorage.getItem("refresh_token");
 
-    try {
-        await api.post(
-            "/accounts/logout/",
-            { refresh: refreshToken },
-            {
-                headers: {
-                    Authorization: `Bearer ${accessToken}`,
-                },
-            }
-        );
-    } finally {
-        sessionStorage.removeItem("access_token");
-        sessionStorage.removeItem("refresh_token");
+export const logoutUser = async () => {
+  const accessToken = sessionStorage.getItem("access_token");
+  const refreshToken = sessionStorage.getItem("refresh_token");
+
+  try {
+    if (accessToken && refreshToken) {
+      await api.post(
+        "/accounts/logout/",
+        { refresh: refreshToken },
+        {
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+          },
+        }
+      );
     }
+  } finally {
+    sessionStorage.removeItem("access_token");
+    sessionStorage.removeItem("refresh_token");
+  }
 };
+
 
 
 export const sendEmailOTP = async (email) => {

@@ -1,7 +1,7 @@
 
 from django.urls import path
 
-from payments.views import (OwnerManualPaymentCreateView, OwnerPaymentDetailView, OwnerPaymentListView, OwnerRefundListView, OwnerRefundDetailView,OwnerRefundCreateView,OwnerRefundCancelView,)
+from payments.views import (OwnerManualPaymentCreateView, OwnerMonthlyCollectionView, OwnerPaymentDetailView, OwnerPaymentListView, OwnerRefundListView, OwnerRefundDetailView,OwnerRefundCreateView,OwnerRefundCancelView,)
 from payments.views import (OwnerInvoiceListView,OwnerInvoiceDetailView,OwnerInvoiceGenerateView,)
 
 
@@ -16,4 +16,5 @@ urlpatterns = [
     path( "",OwnerPaymentListView.as_view(),name="owner-payment-list",),
     path("manual/",OwnerManualPaymentCreateView.as_view(),name="owner-manual-payment-create",),
     path("<int:pk>/",OwnerPaymentDetailView.as_view(),name="owner-payment-detail",),
+    path("analytics/monthly-collection/",OwnerMonthlyCollectionView.as_view(),name="owner-monthly-collection",),
 ]

@@ -16,6 +16,8 @@ from stays.models import Stay
 from payments.models import Payment
 from payments.serializers import ( ManualPaymentCreateSerializer,OwnerPaymentSerializer,)
 from payments.services.payment_service import record_manual_payment
+from payments.serializers import (MonthlyCollectionQuerySerializer, MonthlyCollectionItemSerializer,)
+from payments.services.analytics_service import (get_monthly_collection_summary,)
 
 class OwnerRefundQuerysetMixin:
     """
@@ -231,12 +233,45 @@ class OwnerPaymentQuerysetMixin:
         )
 
 
+
+
+
 class OwnerPaymentListView(
     OwnerPaymentQuerysetMixin,
     generics.ListAPIView,
 ):
     permission_classes = [IsAuthenticated, IsPGOwner]
     serializer_class = OwnerPaymentSerializer
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+
+        property_id = self.request.query_params.get("property_id")
+        recent = self.request.query_params.get("recent")
+
+        if property_id:
+            if not property_id.isdigit():
+                raise ValidationError({
+                    "property_id": "Enter a valid property ID."
+                })
+
+            queryset = queryset.filter(
+                property_id=property_id
+            )
+
+        if recent:
+            if recent.lower() not in ["true", "false"]:
+                raise ValidationError({
+                    "recent": "Use true or false."
+                })
+
+            if recent.lower() == "true":
+                queryset = queryset.filter(
+                    status=Payment.Status.SUCCESS,
+                    payment_date__isnull=False,
+                )[:5]
+
+        return queryset
 
 
 class OwnerPaymentDetailView(
@@ -290,4 +325,80 @@ class OwnerManualPaymentCreateView(APIView):
             OwnerPaymentSerializer(payment).data,
             status=status.HTTP_201_CREATED,
         )
+
+
+class OwnerMonthlyCollectionView(APIView):
+    permission_classes = [IsAuthenticated, IsPGOwner]
+
+    def get(self, request):
+        query_serializer = MonthlyCollectionQuerySerializer(
+            data=request.query_params
+        )
+        query_serializer.is_valid(raise_exception=True)
+
+        filters = query_serializer.validated_data
+
+        try:
+            monthly_data = get_monthly_collection_summary(
+                owner=request.user,
+                property_id=filters.get("property_id"),
+                months=filters["months"],
+            )
+        except ValueError as error:
+            raise ValidationError(str(error))
+
+        response_serializer = MonthlyCollectionItemSerializer(
+            monthly_data,
+            many=True,
+        )
+
+        return Response({
+            "monthly_collection": response_serializer.data,
+        })
+
+
+class OwnerInvoiceListView(OwnerInvoiceQuerysetMixin,generics.ListAPIView,):
+    permission_classes = [IsAuthenticated, IsPGOwner]
+    serializer_class = OwnerInvoiceSerializer
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+
+        property_id = self.request.query_params.get("property_id")
+        status_filter = self.request.query_params.get("status")
+        stay_id = self.request.query_params.get("stay_id")
+        due_filter = self.request.query_params.get("due")
+
+        if property_id:
+            queryset = queryset.filter(
+                stay__property_id=property_id
+            )
+
+        if status_filter:
+            valid_statuses = RentInvoice.Status.values
+
+            if status_filter not in valid_statuses:
+                raise ValidationError({
+                    "status": "Invalid invoice status."
+                })
+
+            queryset = queryset.filter(status=status_filter)
+
+        if stay_id:
+            queryset = queryset.filter(stay_id=stay_id)
+
+        if due_filter:
+            if due_filter.lower() not in ["true", "false"]:
+                raise ValidationError({
+                    "due": "Use true or false."
+                })
+
+            if due_filter.lower() == "true":
+                queryset = queryset.exclude(
+                    status=RentInvoice.Status.CANCELLED
+                ).exclude(
+                    status=RentInvoice.Status.PAID
+                )
+
+        return queryset
 

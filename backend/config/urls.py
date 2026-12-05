@@ -18,6 +18,7 @@ from django.contrib import admin
 from django.urls import path, include
 from rest_framework_simplejwt.views import (TokenObtainPairView,TokenRefreshView,)
 
+
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/accounts/", include("accounts.urls")),
@@ -29,4 +30,5 @@ urlpatterns = [
     path("api/residents/", include("residents.urls")),
     path("api/stays/", include("stays.urls")),
     path("api/payments/", include("payments.urls")),
+    path("api/dashboard/", include("dashboard.urls")),
 ]

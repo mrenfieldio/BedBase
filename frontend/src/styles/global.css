@@ -56,3 +56,13 @@ button {
   color: #64748b;
   margin-top: 8px;
 }
+
+.auth-loading {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f7f9fc;
+  color: #536174;
+  font-size: 14px;
+}

@@ -5,6 +5,7 @@ from decimal import Decimal
 from payments.models import (Payment,PaymentAllocation,PaymentRefund,RentInvoice,InvoiceLineItem,)
 
 
+
 class RefundAllocationInputSerializer(serializers.Serializer):
     payment_allocation_id = serializers.IntegerField(min_value=1)
     amount = serializers.DecimalField(
@@ -248,4 +249,35 @@ class OwnerPaymentSerializer(serializers.ModelSerializer):
             "updated_at",
         ]
         read_only_fields = fields
+        
+
+class MonthlyCollectionQuerySerializer(serializers.Serializer):
+    property_id = serializers.IntegerField(
+        required=False,
+        min_value=1,
+    )
+
+    months = serializers.IntegerField(
+        required=False,
+        min_value=1,
+        max_value=24,
+        default=6,
+    )
+
+
+class MonthlyCollectionItemSerializer(serializers.Serializer):
+    month = serializers.CharField()
+    collection = serializers.DecimalField(
+        max_digits=14,
+        decimal_places=2,
+    )
+    refunds = serializers.DecimalField(
+        max_digits=14,
+        decimal_places=2,
+    )
+    net_collection = serializers.DecimalField(
+        max_digits=14,
+        decimal_places=2,
+    )
+
 

@@ -1,4 +1,4 @@
-export default function BedBaseLogo({ size = 36 }) {
+export default function BedBaseLogo({ size = 28 }) {
   return (
     <svg
       width={size}

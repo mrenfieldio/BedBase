@@ -1,0 +1,168 @@
+import { useEffect, useState } from "react";
+import {
+  FiHome,
+  FiSearch,
+  FiBell,
+  FiChevronDown,
+  FiUser,
+  FiSettings,
+  FiLogOut,
+} from "react-icons/fi";
+import { getCurrentUser } from "../../services/authService";
+
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { logoutUser } from "../../services/authService";
+import { getOwnerProperties } from "../../services/propertyService";
+
+function OwnerNavbar() {
+  const [properties, setProperties] = useState([]);
+  const [ownerName, setOwnerName] = useState("");
+  const [selectedProperty, setSelectedProperty] = useState("all");
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [propertyError, setPropertyError] = useState("");
+
+  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  useEffect(() => {
+    const fetchProperties = async () => {
+      try {
+        const data = await getOwnerProperties();
+        setProperties(data);
+
+        const propertyId = searchParams.get("property_id");
+
+        const user = await getCurrentUser();
+        setOwnerName(user.full_name || user.email || "Owner");
+
+        if (
+          propertyId &&
+          data.some((property) => String(property.id) === propertyId)
+        ) {
+          setSelectedProperty(propertyId);
+        } else {
+          setSelectedProperty("all");
+        }
+      } catch (error) {
+        console.error("Unable to fetch properties:", error);
+        setPropertyError("Unable to load properties");
+      }
+    };
+
+    fetchProperties();
+  }, []);
+
+  const ownerInitials = ownerName
+    .split(" ")
+    .filter(Boolean)
+    .map((word) => word[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+
+  const handlePropertyChange = (event) => {
+    const value = event.target.value;
+
+    setSelectedProperty(value);
+
+    const updatedParams = new URLSearchParams(searchParams);
+
+    if (value === "all") {
+      updatedParams.delete("property_id");
+    } else {
+      updatedParams.set("property_id", value);
+    }
+
+    setSearchParams(updatedParams);
+  };
+
+  const handleLogout = async () => {
+  setProfileOpen(false);
+
+  try {
+    await logoutUser();
+  } catch (error) {
+    console.error("Logout API request failed:", error);
+  } finally {
+    sessionStorage.removeItem("access_token");
+    sessionStorage.removeItem("refresh_token");
+    navigate("/login", { replace: true });
+  }
+};
+
+  return (
+    <header className="owner-navbar">
+      <div className="property-selector">
+        <FiHome />
+
+        <select
+          value={selectedProperty}
+          onChange={handlePropertyChange}
+          aria-label="Select property"
+        >
+             
+          <option value="all">All Properties</option>
+
+          {properties.map((property) => (
+            <option key={property.id} value={property.id}>
+              {property.name}
+            </option>
+          ))}
+        
+        </select>
+      <FiChevronDown className="selector-chevron" />
+        
+      </div>
+
+      {propertyError && (
+        <span className="text-danger small">{propertyError}</span>
+      )}
+
+      <div className="navbar-search">
+        <FiSearch />
+        <input
+          type="search"
+          placeholder="Search residents, rooms, invoices..."
+        />
+      </div>
+
+      <button className="navbar-icon-button" aria-label="Notifications">
+        <FiBell />
+        <span className="notification-dot" />
+      </button>
+
+      <div className="navbar-profile-wrapper">
+        <button
+          className="navbar-profile"
+          onClick={() => setProfileOpen(!profileOpen)}
+        >
+          <div className="profile-avatar">{ownerInitials || "OW"}</div>
+
+          <span className="profile-name">{ownerName || "Loading..."}</span>
+
+          <FiChevronDown className="profile-chevron" />
+        </button>
+
+        {profileOpen && (
+          <div className="profile-dropdown">
+            <button onClick={() => navigate("/owner/settings")}>
+              <FiUser /> My Profile
+            </button>
+
+            <button onClick={() => navigate("/owner/settings")}>
+              <FiSettings /> Settings
+            </button>
+
+            <div className="dropdown-divider" />
+
+            <button onClick={handleLogout}>
+              <FiLogOut /> Logout
+            </button>
+          </div>
+        )}
+      </div>
+    </header>
+  );
+}
+
+export default OwnerNavbar;
