@@ -7,8 +7,17 @@ from accounts.permissions import IsPGOwner, IsResident
 from .models import Stay, StayNotice
 from .serializers import (StayCreateSerializer,StaySerializer,StayNoticeSubmissionSerializer,StayNoticeRejectionSerializer, StayNoticeSerializer,EarlyReleaseSerializer,
 NoticeRentWaiverSerializer,)
-from .services import (check_in_stay,check_out_stay,submit_stay_notice,approve_stay_notice,reject_stay_notice,approve_early_release,
-waive_notice_rent,)
+from .services import (
+    check_in_stay,
+    check_out_stay,
+    cancel_reserved_stay,
+    submit_stay_notice,
+    approve_stay_notice,
+    reject_stay_notice,
+    approve_early_release,
+    waive_notice_rent,
+)
+
 
 
 class StayListCreateView(generics.ListCreateAPIView):
@@ -311,6 +320,26 @@ class OwnerNoticeRentWaiverView(APIView):
             {
                 "message": "Notice rent waived successfully.",
                 "notice": StayNoticeSerializer(notice).data
+            },
+            status=status.HTTP_200_OK
+        )
+
+
+class StayCancelView(APIView):
+
+    permission_classes = [IsAuthenticated, IsPGOwner]
+
+    def post(self, request, pk):
+
+        stay = cancel_reserved_stay(
+            stay_id=pk,
+            owner=request.user
+        )
+
+        return Response(
+            {
+                "message": "Reservation cancelled successfully.",
+                "stay": StaySerializer(stay).data
             },
             status=status.HTTP_200_OK
         )

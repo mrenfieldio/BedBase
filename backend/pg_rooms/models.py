@@ -72,6 +72,7 @@ class Bed(models.Model):
 
     class Status(models.TextChoices):
         AVAILABLE = "AVAILABLE", "Available"
+        RESERVED = "RESERVED", "Reserved"
         OCCUPIED = "OCCUPIED", "Occupied"
         MAINTENANCE = "MAINTENANCE", "Maintenance"
         INACTIVE = "INACTIVE", "Inactive"

@@ -131,6 +131,8 @@ def allocate_bed(
         monthly_rent=monthly_rent,
         status=Stay.Status.RESERVED
     )
+    bed.status = Bed.Status.RESERVED
+    bed.save(update_fields=["status"])
 
     return stay
 
@@ -158,10 +160,8 @@ def check_in_stay(*, stay_id, owner):
 
     bed = Bed.objects.select_for_update().get(pk=stay.bed_id)
 
-    if bed.status != Bed.Status.AVAILABLE:
-        raise ValidationError({
-            "bed": "This bed is not available for check-in."
-        })
+    if bed.status != Bed.Status.RESERVED:
+        raise ValidationError("Bed is not reserved for this resident.")
 
     today = timezone.localdate()
 
@@ -177,6 +177,7 @@ def check_in_stay(*, stay_id, owner):
     bed.save(update_fields=["status", "updated_at"])
 
     return stay
+
 
 
 @transaction.atomic
@@ -208,6 +209,7 @@ def check_out_stay(*, stay_id, owner, actual_move_out_date=None):
         raise ValidationError({
             "actual_move_out_date": "Checkout date cannot be before the move-in date."
         })
+
     # Validate owner-approved early release, if one exists.
     if stay.status == Stay.Status.NOTICE_PERIOD:
 
@@ -230,6 +232,7 @@ def check_out_stay(*, stay_id, owner, actual_move_out_date=None):
 
     bed = Bed.objects.select_for_update().get(pk=stay.bed_id)
 
+    # Complete the current stay.
     stay.status = Stay.Status.COMPLETED
     stay.actual_move_out_date = checkout_date
     stay.save(
@@ -241,21 +244,48 @@ def check_out_stay(*, stay_id, owner, actual_move_out_date=None):
     )
 
     # Preserve maintenance and inactive bed statuses.
-    # Also avoid releasing a bed if another active stay exists.
-    other_active_stay = Stay.objects.filter(
-        bed=bed,
-        status__in=[
-            Stay.Status.ACTIVE,
-            Stay.Status.NOTICE_PERIOD
-        ]
-    ).exclude(pk=stay.pk).exists()
+    if bed.status not in [
+        Bed.Status.MAINTENANCE,
+        Bed.Status.INACTIVE
+    ]:
 
-    if not other_active_stay:
-        if bed.status == Bed.Status.OCCUPIED:
+        other_stays = Stay.objects.filter(
+            bed=bed
+        ).exclude(
+            pk=stay.pk
+        )
+
+        # Another resident is currently occupying the bed.
+        other_active_stay = other_stays.filter(
+            status__in=[
+                Stay.Status.ACTIVE,
+                Stay.Status.NOTICE_PERIOD
+            ]
+        ).exists()
+
+        # Another resident has a reservation for this bed.
+        other_reserved_stay = other_stays.filter(
+            status=Stay.Status.RESERVED
+        ).exists()
+
+        if other_active_stay:
+            bed.status = Bed.Status.OCCUPIED
+
+        elif other_reserved_stay:
+            bed.status = Bed.Status.RESERVED
+
+        else:
             bed.status = Bed.Status.AVAILABLE
-            bed.save(update_fields=["status", "updated_at"])
+
+        bed.save(
+            update_fields=[
+                "status",
+                "updated_at"
+            ]
+        )
 
     return stay
+
 
 
 def calculate_stay_chargeable_through_date(*, stay, checkout_date):
@@ -768,4 +798,82 @@ def waive_notice_rent(
     )
 
     return notice
+
+
+
+@transaction.atomic
+def cancel_reserved_stay(*, stay_id, owner):
+
+    try:
+        stay = Stay.objects.select_for_update().select_related(
+            "property"
+        ).get(
+            id=stay_id,
+            property__owner=owner
+        )
+    except Stay.DoesNotExist:
+        raise ValidationError({
+            "stay": "Stay not found or access denied."
+        })
+
+    # Only reserved stays can be cancelled.
+    if stay.status != Stay.Status.RESERVED:
+        raise ValidationError({
+            "status": "Only reserved stays can be cancelled."
+        })
+
+    # Lock the bed before updating its status.
+    bed = Bed.objects.select_for_update().get(
+        pk=stay.bed_id
+    )
+
+    # Preserve the stay record and its history.
+    stay.status = Stay.Status.CANCELLED
+    stay.save(
+        update_fields=[
+            "status",
+            "updated_at"
+        ]
+    )
+
+    # Preserve maintenance and inactive bed statuses.
+    if bed.status not in [
+        Bed.Status.MAINTENANCE,
+        Bed.Status.INACTIVE
+    ]:
+
+        other_stays = Stay.objects.filter(
+            bed=bed
+        ).exclude(
+            pk=stay.pk
+        )
+
+        other_active_stay = other_stays.filter(
+            status__in=[
+                Stay.Status.ACTIVE,
+                Stay.Status.NOTICE_PERIOD
+            ]
+        ).exists()
+
+        other_reserved_stay = other_stays.filter(
+            status=Stay.Status.RESERVED
+        ).exists()
+
+        if other_active_stay:
+            bed.status = Bed.Status.OCCUPIED
+
+        elif other_reserved_stay:
+            bed.status = Bed.Status.RESERVED
+
+        else:
+            bed.status = Bed.Status.AVAILABLE
+
+        bed.save(
+            update_fields=[
+                "status",
+                "updated_at"
+            ]
+        )
+
+    return stay
 

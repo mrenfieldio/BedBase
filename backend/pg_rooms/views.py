@@ -48,9 +48,10 @@ class RoomListCreateView(generics.ListCreateAPIView):
             else:
                 queryset = queryset.filter(floor=floor)
 
-        return queryset
+        return queryset.order_by("room_number")
 
 
+    
     def perform_create(self, serializer):
         property_obj = serializer.validated_data["property"]
 
@@ -59,7 +60,18 @@ class RoomListCreateView(generics.ListCreateAPIView):
                 "property": "You cannot create rooms for another owner's property."
             })
 
-        serializer.save()
+        # Create the room and its beds in a single transaction.
+        with transaction.atomic():
+            room = serializer.save()
+
+            # Automatically create beds based on room capacity.
+            for bed_number in range(1, room.capacity + 1):
+                Bed.objects.create(
+                    room=room,
+                    bed_number=str(bed_number),
+                    status=Bed.Status.AVAILABLE
+                )
+
 
 
 class RoomDetailView(generics.RetrieveUpdateDestroyAPIView):
@@ -80,6 +92,12 @@ class RoomDetailView(generics.RetrieveUpdateDestroyAPIView):
                 property__owner=self.request.user,
                 property__is_active=True
             )
+
+            # Prevent editing inactive rooms.
+            if room.status == Room.Status.INACTIVE:
+                raise ValidationError({
+                    "status": "Inactive rooms cannot be edited."
+                })
 
             # Do not allow moving a room to another property.
             if "property" in serializer.validated_data:
@@ -105,8 +123,9 @@ class RoomDetailView(generics.RetrieveUpdateDestroyAPIView):
                         )
                     })
 
+            # Update using the locked instance.
+            serializer.instance = room
             serializer.save()
-
 
     
     def perform_destroy(self, instance):
@@ -140,10 +159,17 @@ class BedListCreateView(generics.ListCreateAPIView):
     permission_classes = [IsAuthenticated, IsPGOwner]
 
     def get_queryset(self):
-        return Bed.objects.filter(
+        queryset = Bed.objects.filter(
             room__property__owner=self.request.user,
             room__property__is_active=True
-        ).select_related("room", "room__property").order_by("-created_at")
+        ).select_related("room", "room__property")
+
+        room_id = self.request.query_params.get("room_id")
+
+        if room_id:
+            queryset = queryset.filter(room_id=room_id)
+
+        return queryset.order_by("-created_at")
 
     def perform_create(self, serializer):
         room = serializer.validated_data["room"]
@@ -186,7 +212,10 @@ class BedDetailView(generics.RetrieveUpdateDestroyAPIView):
                 room__property__owner=self.request.user,
                 room__property__is_active=True
             )
-
+            if current_bed.status == Bed.Status.INACTIVE:
+                raise ValidationError({
+                    "status": "Inactive beds cannot be edited."
+                })
             destination_room = serializer.validated_data.get(
                 "room",
                 current_bed.room
@@ -213,6 +242,16 @@ class BedDetailView(generics.RetrieveUpdateDestroyAPIView):
 
             source_room = locked_rooms[current_bed.room_id]
             destination_room = locked_rooms[destination_room.pk]
+            
+            requested_status = serializer.validated_data.get("status")
+
+            if requested_status == Bed.Status.OCCUPIED:
+                raise ValidationError({
+                    "status": (
+                        "Bed occupancy is managed automatically "
+                        "through resident check-in."
+                    )
+                })
 
             if current_bed.status == Bed.Status.OCCUPIED:
                 if (
@@ -271,6 +310,44 @@ class BedDetailView(generics.RetrieveUpdateDestroyAPIView):
             bed.save(update_fields=["status", "updated_at"])
             
 
+
+
+
+class BedReactivateView(APIView):
+    permission_classes = [IsAuthenticated, IsPGOwner]
+
+    def patch(self, request, pk):
+        with transaction.atomic():
+            try:
+                bed = Bed.objects.select_for_update().get(
+                    pk=pk,
+                    room__property__owner=request.user,
+                    room__property__is_active=True
+                )
+            except Bed.DoesNotExist:
+                raise NotFound("Bed not found.")
+
+            if bed.status != Bed.Status.INACTIVE:
+                raise ValidationError({
+                    "status": "Only inactive beds can be reactivated."
+                })
+
+            if bed.room.status != Room.Status.ACTIVE:
+                raise ValidationError({
+                    "room": "Cannot reactivate a bed in an inactive room."
+                })
+
+            bed.status = Bed.Status.AVAILABLE
+            bed.save(update_fields=["status", "updated_at"])
+
+            serializer = BedSerializer(bed)
+            return Response({
+                "message": "Bed reactivated successfully.",
+                "bed": serializer.data
+            })
+
+
+
 class FloorSummaryView(APIView):
     permission_classes = [IsAuthenticated, IsPGOwner]
 
@@ -319,6 +396,7 @@ class FloorSummaryView(APIView):
                     "total_rooms": 0,
                     "total_beds": 0,
                     "occupied_beds": 0,
+                    "reserved_beds": 0,
                     "available_beds": 0,
                     "maintenance_beds": 0,
                 }
@@ -335,6 +413,9 @@ class FloorSummaryView(APIView):
 
                 if bed.status == Bed.Status.OCCUPIED:
                     floor["occupied_beds"] += 1
+
+                elif bed.status == Bed.Status.RESERVED:
+                    floor["reserved_beds"] += 1
 
                 elif bed.status == Bed.Status.AVAILABLE:
                     floor["available_beds"] += 1

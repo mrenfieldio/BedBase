@@ -98,7 +98,9 @@ class RoomSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         ]
+        validators = []
 
+    
     def validate(self, attrs):
         capacity = attrs.get(
             "capacity",
@@ -116,4 +118,36 @@ class RoomSerializer(serializers.ModelSerializer):
                     )
                 })
 
+        # Check duplicate room number within the same property
+        property_obj = attrs.get(
+            "property",
+            self.instance.property if self.instance else None
+        )
+
+        room_number = attrs.get(
+            "room_number",
+            self.instance.room_number if self.instance else None
+        )
+
+        if property_obj and room_number:
+            existing_room = Room.objects.filter(
+                property=property_obj,
+                room_number=room_number
+            )
+
+            # Exclude the current room while editing
+            if self.instance:
+                existing_room = existing_room.exclude(
+                    pk=self.instance.pk
+                )
+
+            if existing_room.exists():
+                raise serializers.ValidationError({
+                    "room_number": (
+                        f"Room number '{room_number}' already exists "
+                        f"in {property_obj.name}. Please enter a different room number."
+                    )
+                })
+
         return attrs
+

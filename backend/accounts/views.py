@@ -12,6 +12,11 @@ from .google_auth import verify_google_token
 from .serializers import (SendOTPSerializer,VerifyOTPSerializer)
 from django.contrib.auth import get_user_model
 from django.db import transaction
+from django.utils import timezone
+from invitations.models import ResidentInvitation
+from residents.models import ResidentProfile
+from django.core.exceptions import ValidationError as DjangoValidationError
+
 
 User = get_user_model()
 class OwnerRegistrationView(generics.CreateAPIView):
@@ -146,6 +151,7 @@ class VerifyOTPView(APIView):
 
 
 
+
 class GoogleAuthenticationView(APIView):
 
     permission_classes = [AllowAny]
@@ -157,6 +163,7 @@ class GoogleAuthenticationView(APIView):
         credential = request.data.get("credential")
         intent = request.data.get("intent", "login")
         phone = (request.data.get("phone") or "").strip()
+        invitation_token = request.data.get("invitation_token")
 
         # 1. Validate request
         if not credential:
@@ -165,9 +172,15 @@ class GoogleAuthenticationView(APIView):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        if intent not in ["login", "signup"]:
+        if intent not in ["login", "signup", "resident_invitation"]:
             return Response(
                 {"error": "Invalid authentication intent."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        if intent == "resident_invitation" and not invitation_token:
+            return Response(
+                {"error": "Resident invitation token is required."},
                 status=status.HTTP_400_BAD_REQUEST
             )
 
@@ -190,18 +203,21 @@ class GoogleAuthenticationView(APIView):
         email = google_data["email"]
         google_id = google_data["google_id"]
 
-        # 3. Find the account by Google ID first, then email
-        user = User.objects.filter(google_id=google_id).first()
+        # 3. Find existing account
+        user = User.objects.select_for_update().filter(
+            google_id=google_id
+        ).first()
 
         if user is None:
-            user = User.objects.filter(email=email).first()
+            user = User.objects.select_for_update().filter(
+                email__iexact=email
+            ).first()
 
         # ==========================================
-        # 4. GOOGLE SIGN UP
+        # 4. OWNER GOOGLE SIGNUP
         # ==========================================
         if intent == "signup":
 
-            # Do not allow an existing account to register again.
             if user is not None:
                 return Response(
                     {
@@ -213,7 +229,6 @@ class GoogleAuthenticationView(APIView):
                     status=status.HTTP_409_CONFLICT
                 )
 
-            # Create a new OWNER account.
             user = User.objects.create_user(
                 full_name=google_data["full_name"],
                 email=email,
@@ -229,35 +244,27 @@ class GoogleAuthenticationView(APIView):
             )
 
         # ==========================================
-        # 5. GOOGLE SIGN IN
+        # 5. EXISTING ACCOUNT GOOGLE LOGIN
         # ==========================================
         elif intent == "login":
 
-            # Do not automatically register unknown users.
             if user is None:
                 return Response(
                     {
                         "error": (
                             "No account found with this email. "
-                            "Please sign up first."
+                            "Please sign up or accept your invitation first."
                         )
                     },
                     status=status.HTTP_404_NOT_FOUND
                 )
 
-            # Do not allow inactive accounts to log in.
             if not user.is_active:
                 return Response(
-                    {
-                        "error": (
-                            "Your account is inactive. "
-                            "Please contact the administrator."
-                        )
-                    },
+                    {"error": "Your account is inactive."},
                     status=status.HTTP_403_FORBIDDEN
                 )
 
-            # Link Google identity to an existing email/password account.
             if not user.google_id:
                 user.google_id = google_id
                 user.email_verified = True
@@ -265,7 +272,6 @@ class GoogleAuthenticationView(APIView):
                     update_fields=["google_id", "email_verified"]
                 )
 
-            # Reject accounts linked to another Google identity.
             elif user.google_id != google_id:
                 return Response(
                     {
@@ -276,21 +282,175 @@ class GoogleAuthenticationView(APIView):
                     status=status.HTTP_409_CONFLICT
                 )
 
-        # 6. Generate JWT tokens only after successful authentication.
+        # ==========================================
+        # 6. RESIDENT INVITATION GOOGLE REGISTRATION
+        # ==========================================
+        elif intent == "resident_invitation":
+
+            # Lock invitation to prevent simultaneous acceptance.
+            try:
+                invitation = ResidentInvitation.objects.select_for_update().select_related(
+                    "property"
+                ).get(token=invitation_token)
+
+            except (ResidentInvitation.DoesNotExist, ValueError, TypeError,DjangoValidationError):
+                return Response(
+                    {"error": "Invalid resident invitation."},
+                    status=status.HTTP_404_NOT_FOUND
+                )
+
+            # Check invitation status.
+            if invitation.status != ResidentInvitation.Status.PENDING:
+                return Response(
+                    {"error": "This invitation is no longer available."},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+            # Check invitation expiry.
+            if invitation.expires_at <= timezone.now():
+                invitation.status = ResidentInvitation.Status.EXPIRED
+                invitation.save(update_fields=["status"])
+
+                return Response(
+                    {"error": "This invitation has expired."},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+            # Google email must match invitation email.
+            if invitation.email.strip().lower() != email:
+                return Response(
+                    {
+                        "error": (
+                            "Your Google email does not match "
+                            "the invited email address."
+                        )
+                    },
+                    status=status.HTTP_403_FORBIDDEN
+                )
+
+            # Existing account must be a resident.
+            if user is not None:
+
+                if user.account_type != User.AccountType.RESIDENT:
+                    return Response(
+                        {
+                            "error": (
+                                "This email belongs to an account "
+                                "that cannot accept a resident invitation."
+                            )
+                        },
+                        status=status.HTTP_409_CONFLICT
+                    )
+
+                if not user.is_active:
+                    return Response(
+                        {"error": "Your resident account is inactive."},
+                        status=status.HTTP_403_FORBIDDEN
+                    )
+
+                # Do not link another Google identity.
+                if user.google_id and user.google_id != google_id:
+                    return Response(
+                        {
+                            "error": (
+                                "This account is linked to another Google account."
+                            )
+                        },
+                        status=status.HTTP_409_CONFLICT
+                    )
+
+                # Link Google identity if not already linked.
+                if not user.google_id:
+                    user.google_id = google_id
+                    user.email_verified = True
+                    user.save(
+                        update_fields=["google_id", "email_verified"]
+                    )
+
+            else:
+
+                # Use invitation phone if supplied; otherwise use request phone.
+                resident_phone = phone or (invitation.phone or "").strip()
+
+                if not resident_phone:
+                    return Response(
+                        {
+                            "error": (
+                                "Phone number is required to register "
+                                "your resident account."
+                            )
+                        },
+                        status=status.HTTP_400_BAD_REQUEST
+                    )
+
+                if User.objects.filter(phone=resident_phone).exists():
+                    return Response(
+                        {
+                            "error": (
+                                "This phone number is already registered."
+                            )
+                        },
+                        status=status.HTTP_400_BAD_REQUEST
+                    )
+
+                user = User.objects.create_user(
+                    full_name=google_data["full_name"],
+                    email=email,
+                    phone=resident_phone,
+                    password=None,
+                    account_type=User.AccountType.RESIDENT,
+                )
+
+                user.google_id = google_id
+                user.email_verified = True
+                user.save(
+                    update_fields=["google_id", "email_verified"]
+                )
+
+            # Create resident profile.
+            profile, profile_created = ResidentProfile.objects.get_or_create(
+                user=user
+            )
+
+            # Accept invitation.
+            invitation.status = ResidentInvitation.Status.ACCEPTED
+            invitation.accepted_by = user
+            invitation.accepted_at = timezone.now()
+
+            invitation.save(
+                update_fields=[
+                    "status",
+                    "accepted_by",
+                    "accepted_at"
+                ]
+            )
+
+        # ==========================================
+        # 7. GENERATE JWT TOKENS
+        # ==========================================
         refresh = RefreshToken.for_user(user)
 
-        return Response(
-            {
-                "message": "Google authentication successful.",
-                "user": {
-                    "id": user.id,
-                    "full_name": user.full_name,
-                    "email": user.email,
-                    "account_type": user.account_type,
-                    "phone": user.phone,
-                },
-                "access": str(refresh.access_token),
-                "refresh": str(refresh),
+        response_data = {
+            "message": "Google authentication successful.",
+            "user": {
+                "id": user.id,
+                "full_name": user.full_name,
+                "email": user.email,
+                "account_type": user.account_type,
+                "phone": user.phone,
             },
+            "access": str(refresh.access_token),
+            "refresh": str(refresh),
+        }
+
+        if intent == "resident_invitation":
+            response_data["resident_profile"] = {
+                "id": profile.id,
+                "created": profile_created,
+            }
+            response_data["property"] = invitation.property.name
+
+        return Response(
+            response_data,
             status=status.HTTP_200_OK
         )

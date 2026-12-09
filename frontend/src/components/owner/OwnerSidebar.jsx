@@ -1,5 +1,5 @@
 
-import { NavLink } from "react-router-dom";
+import { NavLink, useSearchParams } from "react-router-dom";
 import {
   FiHome,
   FiGrid,
@@ -53,6 +53,13 @@ const navigationItems = [
 ];
 
 function OwnerSidebar({ isOpen, onClose }) {
+  const [searchParams] = useSearchParams();
+
+  const getNavigationPath = (path) => {
+    const queryString = searchParams.toString();
+    return queryString ? `${path}?${queryString}` : path;
+  };
+    
   return (
     <>
       <aside className={`owner-sidebar ${isOpen ? "sidebar-open" : ""}`}>
@@ -84,7 +91,7 @@ function OwnerSidebar({ isOpen, onClose }) {
               return (
                 <NavLink
                   key={item.path}
-                  to={item.path}
+                  to={getNavigationPath(item.path)}
                   end={item.path === "/owner/dashboard"}
                   onClick={onClose}
                   className={({ isActive }) =>
@@ -104,7 +111,7 @@ function OwnerSidebar({ isOpen, onClose }) {
 
           <nav className="sidebar-navigation">
             <NavLink
-              to="/owner/settings"
+              to={getNavigationPath("/owner/settings")}
               onClick={onClose}
               className={({ isActive }) =>
                 `sidebar-link ${isActive ? "active" : ""}`
@@ -115,7 +122,7 @@ function OwnerSidebar({ isOpen, onClose }) {
             </NavLink>
 
             <NavLink
-              to="/owner/help"
+              to={getNavigationPath("/owner/help")}
               onClick={onClose}
               className={({ isActive }) =>
                 `sidebar-link ${isActive ? "active" : ""}`

@@ -6,6 +6,7 @@ from .views import (
     StayDetailView,
     StayCheckInView,
     StayCheckOutView,
+    StayCancelView,
     ResidentStayNoticeSubmitView,
     OwnerStayNoticeListView,
     OwnerStayNoticeApproveView,
@@ -26,4 +27,5 @@ urlpatterns = [
     path("<int:pk>/notice/",ResidentStayNoticeSubmitView.as_view(),name="resident-stay-notice-submit"),
     path("notices/<int:pk>/early-release/",OwnerEarlyReleaseView.as_view(),name="stay-notice-early-release"),
     path("notices/<int:pk>/waive-rent/",OwnerNoticeRentWaiverView.as_view(),name="stay-notice-waive-rent"),
+    path("<int:pk>/cancel/",StayCancelView.as_view(),name="stay-cancel"),
 ]

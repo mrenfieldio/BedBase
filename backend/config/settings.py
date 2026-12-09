@@ -23,12 +23,21 @@ load_dotenv(BASE_DIR / ".env")
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-40c=-n*shr+h(rl9et$_jeje&06#0pemk5u(ht_u*2y&44*3d7'
+# SECRET_KEY = 'django-insecure-40c=-n*shr+h(rl9et$_jeje&06#0pemk5u(ht_u*2y&44*3d7'
+
+SECRET_KEY = os.getenv("DJANGO_SECRET_KEY")
+
+if not SECRET_KEY:
+    raise ValueError("DJANGO_SECRET_KEY is not configured")
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = [
+    "localhost",
+    "127.0.0.1",
+    "duckbill-plentiful-wriggly.ngrok-free.dev",
+]
 
 
 # Application definition
@@ -56,6 +65,7 @@ INSTALLED_APPS = [
     "expenses",
     "maintenance",
     "notifications",
+    "communications",
     "documents",
 ]
 
@@ -194,6 +204,21 @@ AUTH_USER_MODEL = "accounts.User"
 
 GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID")
 
-FRONTEND_URL = "http://localhost:5173"
+FRONTEND_URL = os.getenv("FRONTEND_URL","http://localhost:5173")
 
 PRIVATE_DOCUMENT_ROOT = BASE_DIR / "private_documents"
+
+WHATSAPP_VERIFY_TOKEN = os.getenv("WHATSAPP_VERIFY_TOKEN")
+META_APP_SECRET = os.getenv("META_APP_SECRET")
+
+# WhatsApp Cloud API Configuration
+
+WHATSAPP_INVITATION_TEMPLATE_ENABLED = (
+    os.getenv("WHATSAPP_INVITATION_TEMPLATE_ENABLED", "False").lower()
+    == "true"
+)
+
+WHATSAPP_ACCESS_TOKEN = os.getenv("WHATSAPP_ACCESS_TOKEN")
+WHATSAPP_PHONE_NUMBER_ID = os.getenv("WHATSAPP_PHONE_NUMBER_ID")
+WHATSAPP_BUSINESS_ACCOUNT_ID = os.getenv("WHATSAPP_BUSINESS_ACCOUNT_ID")
+WHATSAPP_API_VERSION = os.getenv("WHATSAPP_API_VERSION", "v26.0")

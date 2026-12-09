@@ -19,11 +19,16 @@ from .models import Invitation, ResidentInvitation
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from residents.models import ResidentProfile
+import logging
+from invitations.services.resident_invitation_dispatch import (
+    dispatch_resident_invitation,
+)
 
 
 
 User = get_user_model()
 
+logger = logging.getLogger(__name__)
 
 class SendInvitationView(generics.CreateAPIView):
 
@@ -268,13 +273,14 @@ class AcceptInvitationView(APIView):
             status=status.HTTP_201_CREATED
         )
 
+
 class SendResidentInvitationView(generics.CreateAPIView):
 
     serializer_class = ResidentInvitationCreateSerializer
 
     permission_classes = [
         IsAuthenticated,
-        IsPGOwner
+        IsPGOwner,
     ]
 
     def create(self, request, *args, **kwargs):
@@ -291,12 +297,30 @@ class SendResidentInvitationView(generics.CreateAPIView):
         )
 
         invitation_link = (
-            f"{frontend_url}/resident-accept-invitation/{invitation.token}"
+            f"{frontend_url}/resident-accept-invitation/"
+            f"{invitation.token}"
         )
+
+        delivery_result = None
+        delivery_error = None
+
+        try:
+            delivery_result = dispatch_resident_invitation(invitation)
+
+        except Exception:
+            logger.exception(
+                "Resident invitation notification failed. "
+                "Invitation ID: %s",
+                invitation.id,
+            )
+            delivery_error = (
+                "Invitation created, but notification delivery failed."
+            )
 
         return Response(
             {
                 "message": "Resident invitation created successfully",
+
                 "invitation": {
                     "id": invitation.id,
                     "email": invitation.email,
@@ -304,11 +328,21 @@ class SendResidentInvitationView(generics.CreateAPIView):
                     "status": invitation.status,
                     "token": str(invitation.token),
                     "invitation_link": invitation_link,
-                    "expires_at": invitation.expires_at
-                }
+                    "expires_at": invitation.expires_at,
+                },
+
+                "delivery": {
+                    "result": (
+                        "SUBMITTED"
+                        if delivery_result
+                        else "FAILED"
+                    ),
+                    "error": delivery_error,
+                },
             },
             status=status.HTTP_201_CREATED
         )
+
 
 
 class ValidateResidentInvitationView(APIView):

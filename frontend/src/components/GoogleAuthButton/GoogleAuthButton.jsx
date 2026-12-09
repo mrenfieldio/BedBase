@@ -4,6 +4,7 @@ import { googleAuthentication } from "../../services/googleAuthService";
 const GoogleAuthButton = ({
   intent = "login",
   phone = "",
+  invitationToken = "",
   onSuccess,
   onError,
 }) => {
@@ -40,6 +41,7 @@ const GoogleAuthButton = ({
               response.credential,
               intent,
               phone,
+              invitationToken,
             );
 
             onSuccess?.(user);
@@ -99,7 +101,7 @@ const GoogleAuthButton = ({
     return () => {
       cancelled = true;
     };
-  }, [intent, phone, onSuccess, onError]);
+}, [intent, phone, invitationToken, onSuccess, onError]);
 
   return (
     <div className="google-auth-container">

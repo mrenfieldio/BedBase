@@ -82,6 +82,31 @@ class ResidentInvitation(models.Model):
     )
 
     email = models.EmailField()
+    resident_name = models.CharField(max_length=150)
+    
+    phone = models.CharField(
+    max_length=20,
+    null=True,
+    blank=True
+    )
+
+    whatsapp_consent = models.BooleanField(
+        default=False
+    )
+
+    whatsapp_consent_at = models.DateTimeField(
+        null=True,
+        blank=True
+    )
+
+    email_sent_at = models.DateTimeField(
+        null=True,
+        blank=True
+    )
+
+    email_fallback_sent = models.BooleanField(
+        default=False
+    )
 
     token = models.UUIDField(
         default=uuid.uuid4,
